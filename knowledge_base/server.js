@@ -2895,7 +2895,7 @@ app.use((req, res) => {
 });
 
 // Запускаем сервер
-const PORT = process.env.PORT || 5054;
+const PORT =  5054;
 
 async function startServer() {
     await ensureDirectories();

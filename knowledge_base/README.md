@@ -65,7 +65,7 @@ cd knowledge_base
 docker-compose up -d
 ```
 
-Сервер будет доступен по адресу: http://localhost:5000
+Сервер будет доступен по адресу: http://localhost:5054
 
 **Управление контейнером:**
 ```bash

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Магазин шин - Каталог</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+        }
+        body {
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 1.5rem 0;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+        h1 {
+            margin-bottom: 1rem;
+        }
+        .tire-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+        .tire-card {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        .tire-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .tire-image {
+            width: 100%;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8f8f8;
+            overflow: hidden;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        .tire-image img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
+        .tire-card:hover .tire-image img {
+            transform: scale(1.05);
+        }
+        .tire-info {
+            padding: 1.2rem;
+        }
+        .tire-brand {
+            font-weight: bold;
+            color: #e74c3c;
+            font-size: 1.1rem;
+        }
+        .tire-model {
+            font-size: 1rem;
+            margin: 0.3rem 0;
+        }
+        .tire-price {
+            color: #27ae60;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin: 0.5rem 0;
+        }
+        .tire-size {
+            background: #f1f1f1;
+            padding: 0.3rem 0.5rem;
+            border-radius: 4px;
+            display: inline-block;
+            font-size: 0.9rem;
+        }
+        footer {
+            text-align: center;
+            padding: 1.5rem 0;
+            background: #2c3e50;
+            color: white;
+            margin-top: 3rem;
+        }
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            font-size: 1.1rem;
+            color: #666;
+        }
+        .error {
+            text-align: center;
+            padding: 2rem;
+            color: #e74c3c;
+            font-size: 1.1rem;
+        }
+        .error button {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>Магазин шин "Колесо"</h1>
+            <p>Шины на любой сезон по лучшим ценам</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <h2>Каталог шин</h2>
+        <div id="tireList" class="tire-list">
+            <div class="loading">Загрузка товаров...</div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>© 2023 Магазин шин "Колесо". Все права защищены.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const tireList = document.getElementById('tireList');
+            
+            const showError = (message) => {
+                tireList.innerHTML = `
+                    <div class="error">
+                        <p>${message}</p>
+                        <button onclick="window.location.reload()">Попробовать снова</button>
+                    </div>
+                `;
+            };
+            
+            const formatPrice = (price) => {
+                return parseFloat(price).toFixed(2).replace('.', ',') + ' руб.';
+            };
+
+            try {
+                // Показываем индикатор загрузки
+                tireList.innerHTML = '<div class="loading">Загрузка товаров...</div>';
+                
+                const response = await fetch('/api/tires');
+                if (!response.ok) {
+                    throw new Error(`Ошибка сети: ${response.status} ${response.statusText}`);
+                }
+                
+                const tires = await response.json();
+                if (!tires || tires.length === 0) {
+                    showError('Нет доступных товаров');
+                    return;
+                }
+                
+                tireList.innerHTML = '';
+                
+                tires.forEach(tire => {
+                    const tireCard = document.createElement('div');
+                    tireCard.className = 'tire-card';
+                    
+                    tireCard.innerHTML = `
+                        <div class="tire-image">
+                            <img src="${tire.image_url}" 
+                                 alt="${tire.brand} ${tire.model}" 
+                                 loading="lazy"
+                                 onerror="this.onerror=null; this.src='https://via.placeholder.com/300x200?text=Изображение+не+загружено'">
+                        </div>
+                        <div class="tire-info">
+                            <div class="tire-brand">${tire.brand}</div>
+                            <div class="tire-model">${tire.model}</div>
+                            <div class="tire-price">${formatPrice(tire.price)}</div>
+                            <div class="tire-size">${tire.size}</div>
+                        </div>
+                    `;
+                    
+                    tireList.appendChild(tireCard);
+                });
+            } catch (error) {
+                console.error('Ошибка загрузки данных:', error);
+                showError('Ошибка загрузки данных. Пожалуйста, попробуйте позже.');
+            }
+        });
+    </script>
+</body>
+</html>

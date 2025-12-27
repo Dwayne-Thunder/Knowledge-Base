@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  webserver:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./app:/usr/share/nginx/html
+      - ./static:/usr/share/nginx/html/static
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    restart: always
+    networks:
+      - mynet
+    depends_on:
+      - backend
+
+  database:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: tire_shop
+      MYSQL_USER: user
+      MYSQL_PASSWORD: user_password
+    volumes:
+      - ./db_data:/var/lib/mysql
+      - ./db_init:/docker-entrypoint-initdb.d
+    restart: always
+    networks:
+      - mynet
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "user", "-puser_password"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DB_HOST: database
+      DB_USER: user
+      DB_PASSWORD: user_password
+      DB_DATABASE: tire_shop
+    restart: always
+    networks:
+      - mynet
+    depends_on:
+      - database
+
+networks:
+  mynet:
+    driver: bridge

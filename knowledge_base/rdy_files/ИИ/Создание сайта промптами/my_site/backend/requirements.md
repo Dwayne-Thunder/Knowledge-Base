@@ -1,0 +1,9 @@
+# requirements.txt
+
+---
+
+```text
+Flask==2.3.2
+mysql-connector-python==8.0.33
+flask-cors==4.0.0
+```

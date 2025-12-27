@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>База знаний - Вики</title>
+    <link rel="stylesheet" href="/static/css/styles.css?v={{ css_version }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-book"></i> База знаний</h1>
+            <div class="search-container">
+                <input type="text" id="searchInput" placeholder="Поиск по файлам, тегам, категориям и содержимому документов...">
+                <button id="searchBtn"><i class="fas fa-search"></i></button>
+            </div>
+            <div class="search-hint">
+                <i class="fas fa-info-circle"></i> Поиск работает по названиям, метаданным и тексту внутри документов
+            </div>
+            <div class="header-actions" style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; width: 100%;">
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button id="checkFilesBtn" class="action-btn" style="background-color: #3498db; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 14px;">
+                        <i class="fas fa-sync-alt"></i> Проверить файлы
+                    </button>
+                    <button id="recheckFilesBtn" class="action-btn" style="background-color: #f39c12; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 14px;">
+                        <i class="fas fa-redo-alt"></i> Перепроверить файлы
+                    </button>
+                </div>
+                <div id="serverStatus" style="display: flex; align-items: center; gap: 8px; padding: 8px 16px; background-color: #2c3e50; color: white; border-radius: 5px; font-size: 14px;">
+                    <i class="fas fa-circle" id="statusIndicator" style="font-size: 10px; color: #95a5a6;"></i>
+                    <span id="statusText">Проверка...</span>
+                </div>
+            </div>
+        </header>
+
+        <nav class="main-nav">
+            <button class="nav-btn active" data-view="all"><i class="fas fa-th"></i> Все файлы</button>
+            <button class="nav-btn" data-view="wiki"><i class="fas fa-book-open"></i> Вики</button>
+            <button class="nav-btn" data-view="categories"><i class="fas fa-folder"></i> Категории</button>
+            <button class="nav-btn" data-view="tags"><i class="fas fa-tags"></i> Теги</button>
+            <button class="nav-btn" data-view="help"><i class="fas fa-question-circle"></i> Помощь</button>
+            <button class="nav-btn" id="uploadFileBtn" style="margin-left: auto; background: #17a2b8;"><i class="fas fa-upload"></i> Загрузить файл</button>
+            <button class="nav-btn" id="addEntryBtn" style="background: #28a745;"><i class="fas fa-plus"></i> Добавить запись</button>
+        </nav>
+
+        <div class="content-wrapper">
+            <main class="main-content">
+                <div id="stats" class="stats-bar">
+                    <span id="fileCount">0 файлов</span>
+                    <span id="categoryCount">0 категорий</span>
+                    <span id="tagCount">0 тегов</span>
+                </div>
+
+                <div id="contentArea" class="content-area">
+                    <div class="loading" id="loading">
+                        <i class="fas fa-spinner fa-spin"></i> Загрузка данных...
+                    </div>
+                    <div id="filesGrid" class="files-grid"></div>
+                    <div id="wikiContent" class="wiki-content" style="display: none;"></div>
+                    <div id="helpContent" class="help-content" style="display: none;"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Модальное окно для просмотра деталей -->
+    <div id="fileModal" class="modal">
+        <div class="modal-content">
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для редактирования категории -->
+    <div id="editCategoryModal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <span class="close" onclick="closeEditCategoryModal()">&times;</span>
+            <h2 id="editCategoryModalTitle">Редактировать категорию</h2>
+            <form id="editCategoryForm">
+                <div class="form-group">
+                    <label for="categoryOldName">Текущее название</label>
+                    <input type="text" id="categoryOldName" readonly style="background-color: #f5f5f5;">
+                </div>
+                <div class="form-group">
+                    <label for="categoryNewName">Новое название *</label>
+                    <input type="text" id="categoryNewName" required placeholder="Введите новое название категории">
+                </div>
+                <div class="form-group">
+                    <label for="categoryMergeTo">Или объединить с категорией</label>
+                    <select id="categoryMergeTo">
+                        <option value="">Не объединять</option>
+                    </select>
+                    <small>Выберите категорию, с которой объединить (все файлы будут перемещены)</small>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeEditCategoryModal()">Отмена</button>
+                    <button type="submit" class="btn-primary"><i class="fas fa-save"></i> Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно для редактирования тега -->
+    <div id="editTagModal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <span class="close" onclick="closeEditTagModal()">&times;</span>
+            <h2 id="editTagModalTitle">Редактировать тег</h2>
+            <form id="editTagForm">
+                <div class="form-group">
+                    <label for="tagOldName">Текущее название</label>
+                    <input type="text" id="tagOldName" readonly style="background-color: #f5f5f5;">
+                </div>
+                <div class="form-group">
+                    <label for="tagNewName">Новое название *</label>
+                    <input type="text" id="tagNewName" required placeholder="Введите новое название тега">
+                </div>
+                <div class="form-group">
+                    <label for="tagMergeTo">Или объединить с тегом</label>
+                    <select id="tagMergeTo">
+                        <option value="">Не объединять</option>
+                    </select>
+                    <small>Выберите тег, с которым объединить (все файлы будут перемещены)</small>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeEditTagModal()">Отмена</button>
+                    <button type="submit" class="btn-primary"><i class="fas fa-save"></i> Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно для загрузки файла -->
+    <div id="uploadModal" class="modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <span class="close" onclick="closeUploadModal()">&times;</span>
+            <h2>Загрузить файл</h2>
+            <form id="uploadForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="uploadFile">Выберите файл *</label>
+                    <input type="file" id="uploadFile" name="file" required>
+                    <small>Максимальный размер: 50MB. Поддерживаемые форматы: PDF, DOCX, TXT, MD, XLSX, PPTX и другие</small>
+                </div>
+                <div class="form-group">
+                    <label for="uploadTitle">Заголовок</label>
+                    <input type="text" id="uploadTitle" name="title" placeholder="Краткое описание">
+                </div>
+                <div class="form-group">
+                    <label for="uploadCategory">Категория</label>
+                    <select id="uploadCategory" name="category">
+                        <option value="">Автоматически</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="uploadTags">Теги (через запятую)</label>
+                    <input type="text" id="uploadTags" name="tags" placeholder="статистика, анализ данных">
+                </div>
+                <div class="form-group">
+                    <label for="uploadDescription">Описание</label>
+                    <textarea id="uploadDescription" name="description" rows="3" placeholder="Подробное описание файла"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="uploadPath">Путь (необязательно)</label>
+                    <input type="text" id="uploadPath" name="path" placeholder="подпапка/файл (будет создан в user_created/)">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeUploadModal()">Отмена</button>
+                    <button type="submit" class="btn-primary"><i class="fas fa-upload"></i> Загрузить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно для создания/редактирования записи -->
+    <div id="createModal" class="modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <span class="close" onclick="closeCreateModal()">&times;</span>
+            <h2 id="createModalTitle">Добавить новую запись</h2>
+            <form id="createEntryForm">
+                <div class="form-group">
+                    <label for="entryName">Название файла (без расширения) *</label>
+                    <input type="text" id="entryName" name="name" required placeholder="Например: Анализ данных">
+                </div>
+                
+                <div class="form-group">
+                    <label for="entryExtension">Расширение файла *</label>
+                    <input type="text" id="entryExtension" name="extension" required placeholder="md" value="md">
+                    <small>Например: md, txt, docx (по умолчанию: md)</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="entryPath">Путь к файлу (необязательно)</label>
+                    <input type="text" id="entryPath" name="path" placeholder="2025/подпапка (будет создан в rdy_files/)">
+                    <small>Оставьте пустым для создания в корне rdy_files/</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="entryTitle">Заголовок</label>
+                    <input type="text" id="entryTitle" name="title" placeholder="Краткое описание">
+                </div>
+                
+                <div class="form-group">
+                    <label for="entryCategory">Категория</label>
+                    <select id="entryCategory" name="category">
+                        <option value="">Автоматически (на основе содержимого)</option>
+                        <option value="Алгоритмы">Алгоритмы</option>
+                        <option value="Базовая статистика">Базовая статистика</option>
+                        <option value="Дискриминантный анализ">Дискриминантный анализ</option>
+                        <option value="Дисперсионный анализ">Дисперсионный анализ</option>
+                        <option value="Регрессионный анализ">Регрессионный анализ</option>
+                        <option value="Кластерный анализ">Кластерный анализ</option>
+                        <option value="Нейросети">Нейросети</option>
+                        <option value="Общая алгебра">Общая алгебра</option>
+                        <option value="Технологии">Технологии</option>
+                        <option value="ИИ">ИИ</option>
+                        <option value="Практика">Практика</option>
+                        <option value="Код">Код</option>
+                        <option value="Разное">Разное</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="entryTags">Теги (через запятую)</label>
+                    <input type="text" id="entryTags" name="tags" placeholder="статистика, анализ данных, визуализация">
+                    <small>Оставьте пустым для автоматического определения</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="entryDescription">Описание</label>
+                    <textarea id="entryDescription" name="description" rows="3" placeholder="Подробное описание файла"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="entryContent">Содержимое (текст)</label>
+                    <textarea id="entryContent" name="content" rows="10" placeholder="Введите текст содержимого файла или оставьте пустым для автоматического извлечения"></textarea>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeCreateModal()">Отмена</button>
+                    <button type="submit" class="btn-primary"><i class="fas fa-save"></i> Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Проверяем, загружены ли данные перед запуском app.js
+        window.addEventListener('DOMContentLoaded', function() {
+            console.log('DOMContentLoaded: проверка данных');
+            console.log('typeof filesData:', typeof filesData);
+            if (typeof filesData !== 'undefined') {
+                console.log('✓ filesData определен, длина:', filesData ? filesData.length : 0);
+            } else {
+                console.error('✗ filesData НЕ определен! Скрипт data.js не загрузился или загрузился после app.js');
+            }
+        });
+    </script>
+    <script src="/js/data.js"></script>
+    <script>
+        // Проверка после загрузки data.js
+        console.log('После загрузки data.js: typeof filesData =', typeof filesData);
+        if (typeof filesData !== 'undefined') {
+            console.log('✓ filesData доступен, длина:', filesData ? filesData.length : 0);
+        } else {
+            console.error('✗ filesData всё ещё не определён!');
+        }
+    </script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
+

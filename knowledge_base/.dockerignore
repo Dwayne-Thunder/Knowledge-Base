@@ -1,0 +1,12 @@
+.env
+.venv
+*.log
+.git
+.gitignore
+.DS_Store
+*.md
+!README.md
+node_modules
+.vscode
+.idea
+

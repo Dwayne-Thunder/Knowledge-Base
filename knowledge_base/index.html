@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>База знаний - Вики</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-book"></i> База знаний</h1>
+            <div class="search-container">
+                <input type="text" id="searchInput" placeholder="Поиск по файлам, тегам, категориям и содержимому документов...">
+                <button id="searchBtn"><i class="fas fa-search"></i></button>
+            </div>
+            <div class="search-hint">
+                <i class="fas fa-info-circle"></i> Поиск работает по названиям, метаданным и тексту внутри документов
+            </div>
+        </header>
+
+        <nav class="main-nav">
+            <button class="nav-btn active" data-view="all"><i class="fas fa-th"></i> Все файлы</button>
+            <button class="nav-btn" data-view="wiki"><i class="fas fa-book-open"></i> Вики</button>
+            <button class="nav-btn" data-view="categories"><i class="fas fa-folder"></i> Категории</button>
+            <button class="nav-btn" data-view="tags"><i class="fas fa-tags"></i> Теги</button>
+        </nav>
+
+        <div class="content-wrapper">
+            <aside class="sidebar">
+                <h3><i class="fas fa-filter"></i> Фильтры</h3>
+                
+                <div class="filter-section">
+                    <h4>Категории</h4>
+                    <div id="categoryFilters" class="filter-list"></div>
+                </div>
+
+                <div class="filter-section">
+                    <h4>Теги</h4>
+                    <div id="tagFilters" class="filter-list tags-cloud"></div>
+                </div>
+
+                <div class="filter-section">
+                    <h4>Типы файлов</h4>
+                    <div id="typeFilters" class="filter-list"></div>
+                </div>
+
+                <button id="clearFilters" class="clear-btn"><i class="fas fa-times"></i> Сбросить фильтры</button>
+            </aside>
+
+            <main class="main-content">
+                <div id="stats" class="stats-bar">
+                    <span id="fileCount">0 файлов</span>
+                    <span id="categoryCount">0 категорий</span>
+                    <span id="tagCount">0 тегов</span>
+                </div>
+
+                <div id="contentArea" class="content-area">
+                    <div class="loading" id="loading">
+                        <i class="fas fa-spinner fa-spin"></i> Загрузка данных...
+                    </div>
+                    <div id="filesGrid" class="files-grid"></div>
+                    <div id="wikiContent" class="wiki-content" style="display: none;"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Модальное окно для просмотра деталей -->
+    <div id="fileModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+

@@ -208,17 +208,17 @@ function deleteFile(fileId) {
     transaction();
 }
 
-// Удаление файлов из базы, которых больше нет в src_files (только файлы из src_files, не созданные пользователем)
-function deleteFilesByPaths(srcFilesDir) {
+// Удаление файлов из базы, которых больше нет в src_files или rdy_files (только файлы, не созданные пользователем)
+function deleteFilesByPaths(srcFilesDir, rdyFilesDir, userCreatedFilesDir) {
     const db = getDatabase();
     const fsSync = require('fs');
     const path = require('path');
     
-    // Получаем все файлы из базы, которые относятся к src_files
+    // Получаем все файлы из базы, которые НЕ созданы пользователем
     const allFiles = db.prepare(`
         SELECT id, path, userCreated 
         FROM files 
-        WHERE path LIKE 'src_files/%'
+        WHERE userCreated = 0 OR userCreated IS NULL
     `).all();
     
     let deletedCount = 0;
@@ -227,22 +227,46 @@ function deleteFilesByPaths(srcFilesDir) {
         const deleteFileStmt = db.prepare('DELETE FROM files WHERE id = ?');
         
         for (const file of allFiles) {
-            // Пропускаем файлы, созданные пользователем
-            if (file.userCreated === 1) {
+            let exists = false;
+            let fullPath = null;
+            
+            // Обрабатываем файлы из src_files
+            if (file.path.startsWith('src_files/')) {
+                const relativePath = file.path.substring(10); // Убираем 'src_files/'
+                fullPath = path.join(srcFilesDir, relativePath);
+                exists = fsSync.existsSync(fullPath);
+            }
+            // Обрабатываем файлы из rdy_files (но не user_created)
+            else if (file.path.startsWith('rdy_files/') && !file.path.startsWith('rdy_files/user_created/')) {
+                const relativePath = file.path.substring(10); // Убираем 'rdy_files/'
+                fullPath = path.join(rdyFilesDir, relativePath);
+                exists = fsSync.existsSync(fullPath);
+            }
+            // Обрабатываем старые пути rdy_files/user_created/ 
+            // Такие файлы должны иметь userCreated = 1, но на всякий случай обрабатываем
+            else if (file.path.startsWith('rdy_files/user_created/')) {
+                // Проверяем новое расположение (user_created)
+                const relativePath = file.path.substring(24); // Убираем 'rdy_files/user_created/'
+                fullPath = path.join(userCreatedFilesDir, relativePath);
+                exists = fsSync.existsSync(fullPath);
+                // Если не найдено в новом месте, проверяем старое (для обратной совместимости)
+                if (!exists) {
+                    const oldPath = path.join(rdyFilesDir, 'user_created', relativePath);
+                    exists = fsSync.existsSync(oldPath);
+                }
+            }
+            // Обрабатываем файлы из user_created (новый формат)
+            else if (file.path.startsWith('user_created/')) {
+                const relativePath = file.path.substring(13); // Убираем 'user_created/'
+                fullPath = path.join(userCreatedFilesDir, relativePath);
+                exists = fsSync.existsSync(fullPath);
+            }
+            // Для неизвестных путей пропускаем
+            else {
                 continue;
             }
             
-            // Получаем относительный путь от src_files
-            let relativePath = file.path;
-            if (relativePath.startsWith('src_files/')) {
-                relativePath = relativePath.substring(10);
-            }
-            
-            // Проверяем, существует ли файл в файловой системе
-            const fullPath = path.join(srcFilesDir, relativePath);
-            const exists = fsSync.existsSync(fullPath);
-            
-            if (!exists) {
+            if (!exists && fullPath) {
                 // Файл не существует, удаляем из базы
                 deleteTagsStmt.run(file.id);
                 deleteFileStmt.run(file.id);

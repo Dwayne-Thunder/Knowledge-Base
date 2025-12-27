@@ -1260,8 +1260,8 @@ app.post('/api/check-files', async (req, res, next) => {
         const filesData = await scanFiles(srcFilesDir);
         console.log(`[api/check-files] Найдено файлов: ${filesData.length}`);
         
-        // Удаляем из базы файлы, которых больше нет в src_files
-        const dbDeletedCount = db.deleteFilesByPaths(srcFilesDir);
+        // Удаляем из базы файлы, которых больше нет в src_files или rdy_files
+        const dbDeletedCount = db.deleteFilesByPaths(srcFilesDir, RDY_FILES_DIR, USER_CREATED_FILES_DIR);
         console.log(`[api/check-files] Удалено из базы несуществующих файлов: ${dbDeletedCount}`);
         
         // Сохраняем в SQLite
@@ -1411,14 +1411,16 @@ app.post('/api/recheck-files', async (req, res, next) => {
             srcFilesDir = fsSync.existsSync(parentSrc) ? parentSrc : path.join(scriptDir, 'src_files');
         }
         
+        // Сканируем файлы из src_files
         const scannedFilesData = await scanFiles(srcFilesDir);
         console.log(`[api/recheck-files] Найдено файлов: ${scannedFilesData.length}`);
         
-        // Удаляем из базы файлы, которых больше нет в src_files
-        const dbDeletedCount = db.deleteFilesByPaths(srcFilesDir);
+        // Удаляем из базы файлы, которых больше нет в src_files или rdy_files
+        // Делаем это после сканирования, чтобы знать какие файлы существуют
+        const dbDeletedCount = db.deleteFilesByPaths(srcFilesDir, RDY_FILES_DIR, USER_CREATED_FILES_DIR);
         console.log(`[api/recheck-files] Удалено из базы несуществующих файлов: ${dbDeletedCount}`);
         
-        // Сохраняем в SQLite
+        // Сохраняем в SQLite (INSERT OR REPLACE обновит существующие записи)
         db.saveFilesBatch(scannedFilesData);
         console.log('[api/recheck-files] Данные сохранены в SQLite');
         
@@ -2893,7 +2895,7 @@ app.use((req, res) => {
 });
 
 // Запускаем сервер
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5054;
 
 async function startServer() {
     await ensureDirectories();
